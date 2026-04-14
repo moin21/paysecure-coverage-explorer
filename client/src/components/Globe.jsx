@@ -96,6 +96,7 @@ export default function Globe({
   const wrapperRef = useRef(null);
   const globeContainerRef = useRef(null);
   const globeRef = useRef(null);
+  const hoveredCodeRef = useRef(null);
   const [geoData, setGeoData] = useState(null);
   const [popup, setPopup] = useState(null);
   const [dotPoints, setDotPoints] = useState(null);
@@ -141,12 +142,17 @@ export default function Globe({
       .pointLat('lat').pointLng('lng').pointColor('color')
       .pointAltitude('altitude').pointRadius('size')
       .pointsMerge(true)
-      // Transparent polygons for detection
+      // Polygon layer — transparent by default, glows on hover
       .polygonsData(geoData.features)
       .polygonAltitude(0.006)
-      .polygonCapColor(() => 'rgba(0,0,0,0)')
+      .polygonCapColor((d) => {
+        const code = d.properties?.ISO_A2 || d.properties?.ISO_A2_EH;
+        if (code === hoveredCodeRef.current) return 'rgba(107, 63, 160, 0.3)';
+        return 'rgba(0,0,0,0)';
+      })
       .polygonSideColor(() => 'rgba(0,0,0,0)')
       .polygonStrokeColor(() => 'rgba(0,0,0,0)')
+      .polygonsTransitionDuration(200)
       .polygonLabel((d) => {
         const code = d.properties?.ISO_A2 || d.properties?.ISO_A2_EH;
         if (!code || code === '-99') return '';
@@ -169,19 +175,12 @@ export default function Globe({
       .onPolygonHover((d) => {
         if (globeContainerRef.current) globeContainerRef.current.style.cursor = d ? 'pointer' : 'grab';
         const code = d ? (d.properties?.ISO_A2 || d.properties?.ISO_A2_EH) : null;
-        if (code && code !== '-99') {
-          getCountryMethods(code);
-          // Move glow to country center
-          const center = COUNTRY_CENTERS[code];
-          if (center && glowSpriteRef) {
-            const phi = (90 - center.lat) * Math.PI / 180;
-            const theta = (center.lng + 180) * Math.PI / 180;
-            const R = GLOBE_RADIUS + 2;
-            glowSpriteRef.position.setFromSphericalCoords(R, phi, theta);
-            glowSpriteRef.visible = true;
-          }
-        } else if (glowSpriteRef) {
-          glowSpriteRef.visible = false;
+        if (code && code !== '-99') getCountryMethods(code);
+        // Update hover glow — just change the ref, trigger polygon color re-eval
+        const newCode = (code && code !== '-99') ? code : null;
+        if (newCode !== hoveredCodeRef.current) {
+          hoveredCodeRef.current = newCode;
+          globe.polygonCapColor(globe.polygonCapColor());
         }
       })
       .onPolygonClick((d, ev) => {
@@ -223,27 +222,6 @@ export default function Globe({
     mat.emissiveIntensity = 0.1;
     mat.shininess = 0;
 
-    // ── Hover glow spotlight — single sprite, follows mouse on globe ──
-    const glowCanvas = document.createElement('canvas');
-    glowCanvas.width = 256;
-    glowCanvas.height = 256;
-    const ctx = glowCanvas.getContext('2d');
-    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(100, 140, 220, 0.35)');
-    gradient.addColorStop(0.3, 'rgba(80, 120, 200, 0.2)');
-    gradient.addColorStop(0.6, 'rgba(60, 90, 180, 0.08)');
-    gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 256, 256);
-
-    const glowTexture = new THREE.CanvasTexture(glowCanvas);
-    const glowMaterial = new THREE.SpriteMaterial({ map: glowTexture, transparent: true, depthWrite: false });
-    const glowSprite = new THREE.Sprite(glowMaterial);
-    glowSprite.scale.set(80, 80, 1);
-    glowSprite.visible = false;
-    globe.scene().add(glowSprite);
-    const glowSpriteRef = glowSprite;
-
     globe.controls().autoRotate = true;
     globe.controls().autoRotateSpeed = 0.4;
     globe.controls().enableZoom = true;
@@ -273,7 +251,6 @@ export default function Globe({
     return () => {
       clearTimeout(idleTimer);
       window.removeEventListener('resize', resize);
-      if (glowSpriteRef) globe.scene().remove(glowSpriteRef);
       if (globeContainerRef.current) globeContainerRef.current.innerHTML = '';
     };
   }, [geoData, dotPoints, coverageData, hasGlobalCoverage]);
