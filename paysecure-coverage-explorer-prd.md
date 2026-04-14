@@ -4,6 +4,7 @@
 **Owner:** Moin (Head of Integrations, Paysecure)
 **Audience:** Engineering, Design, QA
 **Last Updated:** April 14, 2026
+**Git Commit (v1 baseline):** `986be17` — Full working app, 56 tests passing
 
 ---
 
@@ -134,7 +135,39 @@ Derived from [paysecure.net](https://paysecure.net).
 | 3–5 Regional PSPs | `#7B4DB8` | Mid purple |
 | 6+ Regional PSPs | `#9B6FD0` | Full brand purple |
 
-### 5.3 Glass Morphism
+### 5.3 Globe Design — Stripe-Inspired Dot Matrix
+
+**Pattern:** Sunflower spiral (golden angle) using Stripe's algorithm:
+```js
+phi = acos(-1 + (2 * i) / DOT_COUNT)
+theta = sqrt(DOT_COUNT * PI) * phi
+```
+
+**Implementation:**
+- 30,000 dots via `InstancedMesh` + `CircleGeometry(0.4, 5)` (single draw call)
+- Each dot oriented with `lookAt(center)` — flat circles face outward
+- Dark globe surface (`#060610`)
+- Purple atmosphere glow (`#6B3FA0`, altitude 0.25)
+
+**Dot Color Tiers:**
+| State | Color | Size |
+|---|---|---|
+| Ocean | `#0d0d20` | 0.15 |
+| Uncovered land | `#1E1E35` | 0.25 |
+| Global PSP only | `#3D2A5E` | 0.35 |
+| 1–2 Regional PSPs | `#5B3D8A` | 0.45 |
+| 3–5 Regional PSPs | `#7B4DB8` | 0.5 |
+| 6+ Regional PSPs | `#9B6FD0` | 0.55 |
+| Selected country | `#d4b8ff` | 0.6 |
+
+**Interactions:**
+- **Hover:** Hovered country's dots brighten to `#c8a0ff`, all other dots dim to `#0a0a18` (spotlight effect)
+- **Click:** Dots lock bright (`#d4b8ff`), popup card appears. Dismiss → dots restore to base colors
+- **Fly-to:** Camera navigates to region/country from left panel triggers only
+- **Rings:** White pulsing ring on selected country (radius 5, speed 3)
+- **Auto-rotate:** Speed 0.4, pauses on interaction, resumes after 15s idle
+
+### 5.4 Glass Morphism
 
 Used on panels and cards:
 
