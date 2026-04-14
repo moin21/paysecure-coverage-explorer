@@ -133,7 +133,7 @@ export default function Globe({
 
     const globe = GlobeGL()
       .backgroundColor('rgba(0,0,0,0)')
-      .showGlobe(false)
+      .showGlobe(true)
       .showAtmosphere(true)
       .atmosphereColor('#6B3FA0')
       .atmosphereAltitude(0.25)
@@ -187,6 +187,13 @@ export default function Globe({
 
     globe(globeContainerRef.current);
     globeRef.current = globe;
+
+    // Dark solid sphere behind the dots
+    const mat = globe.globeMaterial();
+    mat.color = new THREE.Color('#05050f');
+    mat.emissive = new THREE.Color('#05050f');
+    mat.emissiveIntensity = 0.1;
+    mat.shininess = 0;
 
     globe.controls().autoRotate = true;
     globe.controls().autoRotateSpeed = 0.4;
@@ -243,11 +250,8 @@ export default function Globe({
       <div ref={globeContainerRef} className="w-full h-full" style={{ cursor: 'grab' }} />
 
       {popup && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center"
-             style={{ pointerEvents: 'auto' }}
-             onClick={e => { if (e.target === e.currentTarget) dismissPopup(); }}>
-          <div className="glass rounded-xl p-5 w-80 max-h-[70vh] overflow-y-auto animate-scale-in shadow-2xl"
-               style={{ pointerEvents: 'auto' }} onClick={e => e.stopPropagation()}>
+          <div className="absolute bottom-4 right-4 z-20 glass rounded-xl p-4 w-72 max-h-[60vh] overflow-y-auto animate-scale-in shadow-2xl"
+               style={{ pointerEvents: 'auto' }}>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-semibold text-accent-white">
@@ -282,7 +286,6 @@ export default function Globe({
               </div>
             )}
           </div>
-        </div>
       )}
     </div>
   );
