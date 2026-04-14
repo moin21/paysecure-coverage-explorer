@@ -6,17 +6,16 @@ echo "  Paysecure Coverage Explorer — Setup & Run"
 echo "================================================"
 echo ""
 
-# Colors
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-step() { echo -e "\n${GREEN}[$1/6]${NC} $2"; }
+step() { echo -e "\n${GREEN}[$1/7]${NC} $2"; }
 warn() { echo -e "${YELLOW}WARNING:${NC} $1"; }
 fail() { echo -e "${RED}ERROR:${NC} $1"; exit 1; }
 
-# ── Prerequisites check ──
+# ── 1. Prerequisites ──
 step 1 "Checking prerequisites..."
 
 command -v node >/dev/null 2>&1 || fail "Node.js not found. Install from https://nodejs.org (v18+)"
@@ -32,19 +31,27 @@ echo "  Node.js $(node -v) ✓"
 echo "  npm $(npm -v) ✓"
 echo "  Docker $(docker --version | cut -d' ' -f3 | tr -d ',') ✓"
 
-# ── Start PostgreSQL ──
+# Check Docker daemon
+if ! docker info >/dev/null 2>&1; then
+  fail "Docker daemon not running. Start Docker Desktop or run: colima start"
+fi
+echo "  Docker daemon running ✓"
+
+# ── 2. PostgreSQL ──
 step 2 "Starting PostgreSQL..."
 
-# Check if container exists
+DB_PORT=5432
+
 if docker ps -a --format '{{.Names}}' | grep -q '^paysecure-db$'; then
   docker start paysecure-db >/dev/null 2>&1 || true
-  echo "  Existing container started ✓"
+  # Detect actual mapped port
+  DB_PORT=$(docker port paysecure-db 5432 2>/dev/null | head -1 | cut -d: -f2 || echo "5432")
+  echo "  Existing container started (port $DB_PORT) ✓"
 else
-  # Try docker compose first, fallback to docker run
   if docker compose version >/dev/null 2>&1; then
-    docker compose up -d
-  elif docker-compose version >/dev/null 2>&1; then
-    docker-compose up -d
+    docker compose up -d 2>/dev/null
+  elif command -v docker-compose >/dev/null 2>&1; then
+    docker-compose up -d 2>/dev/null
   else
     docker run -d \
       --name paysecure-db \
@@ -54,43 +61,44 @@ else
       -p 5432:5432 \
       postgres:16-alpine
   fi
-  echo "  PostgreSQL container created ✓"
+  DB_PORT=$(docker port paysecure-db 5432 2>/dev/null | head -1 | cut -d: -f2 || echo "5432")
+  echo "  PostgreSQL container created (port $DB_PORT) ✓"
 fi
 
-# Wait for PostgreSQL to be ready
 echo "  Waiting for PostgreSQL..."
 for i in $(seq 1 30); do
   if docker exec paysecure-db pg_isready -U paysecure >/dev/null 2>&1; then
     echo "  PostgreSQL ready ✓"
     break
   fi
-  if [ "$i" -eq 30 ]; then
-    fail "PostgreSQL did not start within 30 seconds"
-  fi
+  [ "$i" -eq 30 ] && fail "PostgreSQL did not start within 30 seconds"
   sleep 1
 done
 
-# Check if DB exists, create if not
+# Create DB if needed
 if ! docker exec paysecure-db psql -U paysecure -lqt 2>/dev/null | grep -q paysecure_coverage; then
   docker exec paysecure-db createdb -U paysecure paysecure_coverage 2>/dev/null || true
   echo "  Database created ✓"
 fi
 
-# ── Create .env if missing ──
-if [ ! -f server/.env ]; then
-  cp server/.env.example server/.env
-  echo "  Created server/.env from .env.example ✓"
-fi
+# ── 3. Environment ──
+step 3 "Configuring environment..."
 
-# ── Install dependencies ──
-step 3 "Installing dependencies..."
+cat > server/.env << EOF
+DATABASE_URL=postgresql://paysecure:paysecure_dev@localhost:${DB_PORT}/paysecure_coverage
+PORT=3001
+NODE_ENV=development
+EOF
+echo "  server/.env configured (DB port: $DB_PORT) ✓"
 
-# Use temp cache if default cache has permission issues
-npm install --cache /tmp/npm-cache-paysecure 2>&1 | tail -1
+# ── 4. Dependencies ──
+step 4 "Installing dependencies..."
+
+npm install 2>&1 | tail -1 || npm install --cache /tmp/npm-cache-paysecure 2>&1 | tail -1
 echo "  Dependencies installed ✓"
 
-# ── Run migrations + seed ──
-step 4 "Running database migrations and seeding data..."
+# ── 5. Database ──
+step 5 "Running migrations and seeding data..."
 
 cd server
 node src/db/migrate.js
@@ -98,49 +106,41 @@ node src/db/seed.js
 cd ..
 echo "  Database ready ✓"
 
-# ── Start servers ──
-step 5 "Starting servers..."
+# ── 6. Start ──
+step 6 "Starting servers..."
 
-# Kill any existing instances
 lsof -ti:3001 2>/dev/null | xargs kill -9 2>/dev/null || true
 lsof -ti:5173 2>/dev/null | xargs kill -9 2>/dev/null || true
 sleep 1
 
-# Start backend
-cd server
-node src/index.js &
+cd server && node src/index.js &
 BACKEND_PID=$!
 cd ..
 
-# Start frontend
-cd client
-npx vite --host &
+cd client && npx vite --host &
 FRONTEND_PID=$!
 cd ..
 
 sleep 3
 
-# ── Verify ──
-step 6 "Verifying..."
+# ── 7. Verify ──
+step 7 "Verifying..."
 
 if curl -s http://localhost:3001/api/health | grep -q '"ok"'; then
-  echo "  Backend API: http://localhost:3001 ✓"
+  echo "  Backend:  http://localhost:3001 ✓"
 else
-  warn "Backend may not be ready yet. Check http://localhost:3001/api/health"
+  warn "Backend not responding. Check logs above."
 fi
 
-echo "  Frontend:    http://localhost:5173 ✓"
+echo "  Frontend: http://localhost:5173 ✓"
 
 echo ""
 echo "================================================"
 echo "  Ready! Open http://localhost:5173"
 echo "================================================"
 echo ""
-echo "  Backend PID:  $BACKEND_PID"
-echo "  Frontend PID: $FRONTEND_PID"
-echo ""
-echo "  To stop: kill $BACKEND_PID $FRONTEND_PID"
-echo "  To stop DB: docker stop paysecure-db"
+echo "  Stop servers:  kill $BACKEND_PID $FRONTEND_PID"
+echo "  Stop database: docker stop paysecure-db"
 echo ""
 
 wait
