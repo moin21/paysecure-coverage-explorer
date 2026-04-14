@@ -171,13 +171,28 @@ export default function Globe({
         const code = d ? (d.properties?.ISO_A2 || d.properties?.ISO_A2_EH) : null;
         if (code && code !== '-99') getCountryMethods(code);
       })
-      .onPolygonClick((d) => {
+      .onPolygonClick((d, ev) => {
         const code = d.properties?.ISO_A2 || d.properties?.ISO_A2_EH;
         if (!code || code === '-99') return;
         const name = d.properties?.NAME || d.properties?.ADMIN || code;
         onCountryClick?.(code, name);
+
+        // Fly globe to clicked country
+        const center = COUNTRY_CENTERS[code];
+        if (center && globeRef.current) {
+          globeRef.current.pointOfView({ lat: center.lat, lng: center.lng, altitude: 2.0 }, 600);
+        }
+
+        // Get click position relative to wrapper
+        let clickX = 0, clickY = 0;
+        if (ev && wrapperRef.current) {
+          const rect = wrapperRef.current.getBoundingClientRect();
+          clickX = (ev.clientX || ev.pageX) - rect.left;
+          clickY = (ev.clientY || ev.pageY) - rect.top;
+        }
+
         getCountryMethods(code).then(methods => {
-          setPopup({ code, name, methods, region: findRegion(code) });
+          setPopup({ code, name, methods, region: findRegion(code), x: clickX, y: clickY });
         });
       })
       .ringsData(selectedCountry && COUNTRY_CENTERS[selectedCountry]
@@ -260,8 +275,12 @@ export default function Globe({
       <div ref={globeContainerRef} className="w-full h-full" style={{ cursor: 'grab' }} />
 
       {popup && (
-          <div className="absolute top-4 right-4 z-20 glass rounded-xl p-4 w-64 max-h-[70vh] overflow-y-auto animate-scale-in shadow-2xl"
-               style={{ pointerEvents: 'auto' }}>
+          <div className="absolute z-20 glass rounded-xl p-4 w-64 max-h-[60vh] overflow-y-auto animate-scale-in shadow-2xl"
+               style={{
+                 pointerEvents: 'auto',
+                 left: `${Math.min(popup.x || 0, (wrapperRef.current?.offsetWidth || 500) - 270)}px`,
+                 top: `${Math.min(Math.max(popup.y - 20, 8), (wrapperRef.current?.offsetHeight || 500) - 300)}px`,
+               }}>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-semibold text-accent-white">
