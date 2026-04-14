@@ -226,7 +226,17 @@ export default function Globe({
       window.removeEventListener('resize', resize);
       if (globeContainerRef.current) globeContainerRef.current.innerHTML = '';
     };
-  }, [geoData, dotPoints, coverageData, hasGlobalCoverage, selectedCountry]);
+  }, [geoData, dotPoints, coverageData, hasGlobalCoverage]);
+
+  // Update rings when selectedCountry changes — no globe rebuild
+  useEffect(() => {
+    if (!globeRef.current) return;
+    globeRef.current.ringsData(
+      selectedCountry && COUNTRY_CENTERS[selectedCountry]
+        ? [{ lat: COUNTRY_CENTERS[selectedCountry].lat, lng: COUNTRY_CENTERS[selectedCountry].lng }]
+        : []
+    );
+  }, [selectedCountry]);
 
   // Fly-to
   useEffect(() => {
@@ -250,7 +260,7 @@ export default function Globe({
       <div ref={globeContainerRef} className="w-full h-full" style={{ cursor: 'grab' }} />
 
       {popup && (
-          <div className="absolute bottom-4 right-4 z-20 glass rounded-xl p-4 w-72 max-h-[60vh] overflow-y-auto animate-scale-in shadow-2xl"
+          <div className="absolute top-4 right-4 z-20 glass rounded-xl p-4 w-64 max-h-[70vh] overflow-y-auto animate-scale-in shadow-2xl"
                style={{ pointerEvents: 'auto' }}>
             <div className="flex items-center justify-between mb-4">
               <div>
