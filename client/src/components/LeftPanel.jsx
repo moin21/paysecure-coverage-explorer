@@ -253,32 +253,51 @@ function CountryWithMethods({
   const name = getCountryName(code);
   const flag = getFlagEmoji(code);
 
+  // Both chevron and name toggle THIS country's methods only.
+  // No sibling countries are touched. No globe-fly side effect.
+  const toggle = (e) => {
+    e.stopPropagation();
+    onToggle();
+  };
+
   return (
     <div>
-      <button
-        onClick={() => {
-          onToggle();
-          onFlyTo();
-        }}
-        className="w-full text-left text-xs hover:bg-brand-purple/5 px-2 py-1.5 rounded transition-colors flex items-center justify-between"
-      >
-        <div className="flex items-center gap-2">
+      <div className="flex items-center w-full hover:bg-brand-purple/5 rounded transition-colors group">
+        <button
+          onClick={toggle}
+          className="flex-shrink-0 flex items-center justify-center w-6 h-7 rounded hover:bg-brand-purple/10 transition-colors"
+          aria-label={expanded ? 'Collapse methods' : 'Expand methods'}
+        >
           <svg
-            className={`w-2.5 h-2.5 text-text-muted/50 transition-transform ${expanded ? 'rotate-90' : ''}`}
+            className={`w-2.5 h-2.5 text-text-muted/60 transition-transform ${expanded ? 'rotate-90' : ''}`}
             fill="currentColor" viewBox="0 0 20 20"
           >
             <path d="M6 4l8 6-8 6V4z" />
           </svg>
-          <span className="text-text-muted/80 hover:text-brand-purple-light">
+        </button>
+        <button
+          onClick={toggle}
+          className="flex-1 min-w-0 text-left text-xs px-1 py-1.5 truncate"
+        >
+          <span className="text-text-muted/80 group-hover:text-brand-purple-light">
             {flag} {name}
           </span>
-        </div>
+        </button>
         {methods && (
-          <span className="text-[10px] text-text-muted/40">
-            {methods.length}
-          </span>
+          <span className="text-[10px] text-text-muted/40 px-1.5 flex-shrink-0">{methods.length}</span>
         )}
-      </button>
+        <button
+          onClick={(e) => { e.stopPropagation(); onFlyTo(); }}
+          className="flex-shrink-0 flex items-center justify-center w-6 h-7 rounded opacity-0 group-hover:opacity-100 text-text-muted/50 hover:text-brand-purple-light hover:bg-brand-purple/10 transition-all"
+          aria-label={`Fly globe to ${name}`}
+          title="Show on globe"
+        >
+          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+          </svg>
+        </button>
+      </div>
 
       {expanded && methods && (
         <div className="ml-6 mb-1">

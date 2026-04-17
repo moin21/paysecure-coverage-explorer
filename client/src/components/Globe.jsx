@@ -154,6 +154,8 @@ export default function Globe({
       .polygonStrokeColor(() => 'rgba(0,0,0,0)')
       .polygonsTransitionDuration(200)
       .polygonLabel((d) => {
+        // Hover tooltip: SIMPLE only — name + count + hint to click.
+        // (The full method list + interactive + buttons appear in the click popup below.)
         const code = d.properties?.ISO_A2 || d.properties?.ISO_A2_EH;
         if (!code || code === '-99') return '';
         const name = d.properties?.NAME || d.properties?.ADMIN || code;
@@ -162,15 +164,15 @@ export default function Globe({
         const flag = getFlagEmoji(code);
         const has = mc > 0 || hasGlobalCoverage;
         const cached = detailCache.get(code);
-        let mHtml = '';
-        if (cached?.length > 0) {
-          mHtml = `<div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:6px;padding-top:6px;">` +
-            cached.map(m => `<div style="padding:2px 0;font-size:11px;color:rgba(255,255,255,0.7);"><span style="color:#9B6FD0;margin-right:5px;">+</span>${m.method}</div>`).join('') + `</div>`;
-        }
-        const sub = !has ? 'No coverage yet' : cached ? `${cached.length} method${cached.length !== 1 ? 's' : ''}` : 'Loading...';
-        return `<div style="background:rgba(12,12,30,0.95);backdrop-filter:blur(20px);padding:12px 16px;border-radius:12px;border:1px solid rgba(107,63,160,0.25);font-family:Inter,system-ui;color:#fff;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,0.6);min-width:200px;max-width:260px;pointer-events:none;">
-          <div style="font-weight:600;">${flag} ${name}</div>
-          <div style="color:${has ? '#9B6FD0' : '#555'};font-size:11px;margin-top:2px;">${sub}</div>${mHtml}</div>`;
+        const count = cached ? cached.length : mc;
+        const sub = !has
+          ? 'No coverage yet'
+          : count
+            ? `${count} method${count !== 1 ? 's' : ''} available · click to add`
+            : 'Click to view';
+        return `<div style="background:rgba(12,12,30,0.95);backdrop-filter:blur(16px);padding:8px 12px;border-radius:10px;border:1px solid rgba(82,35,188,0.25);font-family:'DM Sans',system-ui;color:#fff;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.5);pointer-events:none;">
+          <div style="font-weight:600;line-height:1.2;">${flag} ${name}</div>
+          <div style="color:${has ? '#DACAFF' : '#666'};font-size:10.5px;margin-top:3px;">${sub}</div></div>`;
       })
       .onPolygonHover((d) => {
         if (globeContainerRef.current) globeContainerRef.current.style.cursor = d ? 'pointer' : 'grab';
@@ -281,13 +283,33 @@ export default function Globe({
     setPopup(null);
   }, []);
 
+  // Dismiss popup on any pointer activity outside the popup (globe click, drag, left panel, etc.)
+  const popupElRef = useRef(null);
+  useEffect(() => {
+    if (!popup) return;
+    const handler = (e) => {
+      if (popupElRef.current && popupElRef.current.contains(e.target)) return;
+      setPopup(null);
+    };
+    // Use `pointerdown` so drags also dismiss (fires before mousemove).
+    // Delay 1 tick so the click that opened the popup doesn't immediately close it.
+    const t = setTimeout(() => {
+      document.addEventListener('pointerdown', handler, true);
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('pointerdown', handler, true);
+    };
+  }, [popup]);
+
   return (
     <div ref={wrapperRef} className="w-full h-full relative"
          style={{ background: 'radial-gradient(ellipse at center, #0f0f24 0%, #0A0A1A 70%)' }}>
       <div ref={globeContainerRef} className="w-full h-full" style={{ cursor: 'grab' }} />
 
       {popup && (
-          <div className="absolute z-20 glass rounded-xl p-4 w-64 max-h-[60vh] overflow-y-auto animate-scale-in shadow-2xl"
+          <div ref={popupElRef}
+               className="absolute z-20 glass rounded-xl p-4 w-64 max-h-[60vh] overflow-y-auto animate-scale-in shadow-2xl"
                style={{
                  pointerEvents: 'auto',
                  left: `${Math.min(popup.x || 0, (wrapperRef.current?.offsetWidth || 500) - 270)}px`,
