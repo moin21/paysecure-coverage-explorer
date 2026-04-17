@@ -41,6 +41,17 @@ export function getFlagEmoji(countryCode) {
   return String.fromCodePoint(...codePoints);
 }
 
+// ── Region Accent Colors (for left-edge strip on country cards) ──
+export const REGION_ACCENTS = {
+  'Europe':        '#6366F1', // indigo
+  'LATAM':         '#A855F7', // violet
+  'Africa':        '#EAB308', // amber
+  'Asia Pacific':  '#06B6D4', // cyan
+  'North America': '#EC4899', // pink
+  'Middle East':   '#F97316', // orange
+  'Global':        '#5223BC', // brand purple (fallback)
+};
+
 // ── Region Groups ──
 // Maps clean UI region names → raw DB region values
 export const REGION_GROUPS = {

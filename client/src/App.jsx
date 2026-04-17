@@ -106,6 +106,7 @@ export default function App() {
             items={basketItems}
             onRemoveItem={handleRemoveItem}
             onOpenInquiry={() => setFormOpen(true)}
+            groupedData={groupedData}
           />
         </aside>
       </div>

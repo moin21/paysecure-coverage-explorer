@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg-primary: #0A0A1A;
-  --color-bg-card: #12122A;
-  --color-brand-purple: #6B3FA0;
-  --color-brand-purple-light: #9B6FD0;
+  --color-bg-primary: #0F0A1F;
+  --color-bg-card: #1F1438;
+  --color-brand-purple: #5223BC;
+  --color-brand-purple-light: #DACAFF;
   --color-accent-white: #FFFFFF;
+  --color-accent-lime: #DFF34F;
   --color-text-muted: #8888AA;
   --color-border: #2A2A4A;
   --color-status-live: #22C55E;
@@ -19,9 +20,9 @@
 }
 
 body {
-  background-color: #0A0A1A;
+  background-color: #0F0A1F;
   color: #FFFFFF;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
 }
 
@@ -35,22 +36,22 @@ body {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #12122A;
+  background: #1F1438;
 }
 ::-webkit-scrollbar-thumb {
   background: #2A2A4A;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6B3FA0;
+  background: #5223BC;
 }
 
 /* ── Glass morphism ── */
 .glass {
-  background: rgba(18, 18, 42, 0.7);
+  background: rgba(31, 20, 56, 0.7);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(107, 63, 160, 0.15);
+  border: 1px solid rgba(82, 35, 188, 0.15);
 }
 
 .glass-card {
@@ -63,8 +64,8 @@ body {
 
 .glass-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(107, 63, 160, 0.3);
-  box-shadow: 0 0 20px rgba(107, 63, 160, 0.1);
+  border-color: rgba(82, 35, 188, 0.3);
+  box-shadow: 0 0 20px rgba(82, 35, 188, 0.1);
   transform: translateY(-1px);
 }
 
@@ -87,9 +88,9 @@ body {
 }
 
 @keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(107, 63, 160, 0.4); }
-  70% { box-shadow: 0 0 0 6px rgba(107, 63, 160, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(107, 63, 160, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(82, 35, 188, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(82, 35, 188, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(82, 35, 188, 0); }
 }
 .animate-pulse-ring {
   animation: pulse-ring 2s infinite;
@@ -111,6 +112,36 @@ body {
   animation: scaleIn 0.2s ease-out;
 }
 
+/* ── Lime pulse for 3+ country CTA (brand moment) ── */
+@keyframes lime-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(223, 243, 79, 0.0); }
+  50%      { box-shadow: 0 0 0 4px rgba(223, 243, 79, 0.25); }
+}
+.animate-lime-pulse {
+  animation: lime-pulse 2.4s ease-in-out infinite;
+}
+
+/* ── Pill removal animation ── */
+@keyframes pill-remove {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.8); }
+}
+.animate-pill-remove {
+  animation: pill-remove 0.15s ease-out forwards;
+  pointer-events: none;
+}
+
+/* ── Counter bump on change ── */
+@keyframes counter-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.animate-counter-bump {
+  animation: counter-bump 0.24s ease-out;
+  display: inline-block;
+}
+
 /* Stagger delay utility classes */
 .stagger-1 { animation-delay: 0.05s; }
 .stagger-2 { animation-delay: 0.1s; }
@@ -121,6 +152,22 @@ body {
 .stagger-7 { animation-delay: 0.35s; }
 .stagger-8 { animation-delay: 0.4s; }
 
+/* ── Region accent strip (left edge of country card) ── */
+.region-accent {
+  position: relative;
+}
+.region-accent::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--region-color, #5223BC);
+  border-radius: 2px;
+  opacity: 0.9;
+}
+
 /* ── Pill tag ── */
 .pill {
   display: inline-flex;
@@ -130,15 +177,15 @@ body {
   border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 500;
-  background: rgba(107, 63, 160, 0.15);
-  color: #9B6FD0;
-  border: 1px solid rgba(107, 63, 160, 0.25);
+  background: rgba(82, 35, 188, 0.15);
+  color: #DACAFF;
+  border: 1px solid rgba(82, 35, 188, 0.25);
   transition: all 0.15s ease;
 }
 
 .pill:hover {
-  background: rgba(107, 63, 160, 0.25);
-  border-color: rgba(107, 63, 160, 0.4);
+  background: rgba(82, 35, 188, 0.25);
+  border-color: rgba(82, 35, 188, 0.4);
 }
 
 .pill button {
@@ -148,8 +195,8 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: rgba(107, 63, 160, 0.3);
-  color: #9B6FD0;
+  background: rgba(82, 35, 188, 0.3);
+  color: #DACAFF;
   font-size: 10px;
   line-height: 1;
   border: none;
@@ -158,7 +205,7 @@ body {
 }
 
 .pill button:hover {
-  background: rgba(107, 63, 160, 0.6);
+  background: rgba(82, 35, 188, 0.7);
   color: white;
 }
 
@@ -166,7 +213,7 @@ body {
 .input-field {
   width: 100%;
   padding: 0.625rem 0.75rem;
-  background-color: rgba(10, 10, 26, 0.8);
+  background-color: rgba(15, 10, 31, 0.8);
   border: 1px solid #2A2A4A;
   border-radius: 0.5rem;
   color: #FFFFFF;
@@ -175,14 +222,14 @@ body {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .input-field:focus {
-  border-color: #6B3FA0;
-  box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.15);
+  border-color: #5223BC;
+  box-shadow: 0 0 0 3px rgba(82, 35, 188, 0.15);
 }
 .input-field::placeholder {
   color: #8888AA;
 }
 .input-field option {
-  background-color: #12122A;
+  background-color: #1F1438;
   color: #FFFFFF;
 }
 
@@ -190,7 +237,7 @@ body {
 .search-input {
   width: 100%;
   padding: 0.5rem 0.5rem 0.5rem 2rem;
-  background: rgba(10, 10, 26, 0.6);
+  background: rgba(15, 10, 31, 0.6);
   border: 1px solid #2A2A4A;
   border-radius: 0.5rem;
   color: #FFFFFF;
@@ -199,9 +246,19 @@ body {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .search-input:focus {
-  border-color: #6B3FA0;
-  box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.1);
+  border-color: #5223BC;
+  box-shadow: 0 0 0 3px rgba(82, 35, 188, 0.1);
 }
 .search-input::placeholder {
   color: #666688;
+}
+
+/* ── Reduced motion: respect system preference ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

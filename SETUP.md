@@ -1,4 +1,4 @@
-# Paysecure Coverage Explorer — Setup Guide
+ # Paysecure Coverage Explorer — Setup Guide
 
 ## Prerequisites
 
